@@ -34,7 +34,31 @@ impl Envelope {
     }
 }
 
+/// Frames that share one calculation of the gain. Logarithms for every single sample would cost small
+/// phones a lot of power, and a third of a millisecond is far shorter than any attack time.
+const STEP: usize = 16;
+
+/// Moves the volume in a straight line from the last gain to the new one.
+struct Ramp(f32);
+
+impl Ramp {
+    fn apply(&mut self, frames: &mut [f32], channels: usize, to: f32) {
+        let step = (to - self.0) / (frames.len() / channels) as f32;
+        for frame in frames.chunks_exact_mut(channels) {
+            self.0 += step;
+            frame.iter_mut().for_each(|s| *s *= self.0);
+        }
+        self.0 = to;
+    }
+}
+
+/// Loudest moment of the envelope within a few frames, in dB.
+fn follow(envelope: &mut Envelope, frames: &[f32], channels: usize) -> f32 {
+    gain_to_db(frames.chunks_exact(channels).fold(0f32, |m, f| m.max(envelope.next(frame_peak(f)))))
+}
+
 pub struct Compressor {
+    ramp: Ramp,
     envelope: Envelope,
     threshold: f32,
     slope: f32,
@@ -45,6 +69,7 @@ pub struct Compressor {
 impl Compressor {
     pub fn new(c: &FilterConfig) -> Self {
         Self {
+            ramp: Ramp(1.0),
             envelope: Envelope::new(c.get("attackMs", 6.0, 0.1, 500.0), c.get("releaseMs", 60.0, 1.0, 1000.0)),
             threshold: c.get("thresholdDb", -18.0, -60.0, 0.0),
             slope: 1.0 - 1.0 / c.get("ratio", 4.0, 1.0, 32.0),
@@ -57,12 +82,11 @@ impl Compressor {
 impl Filter for Compressor {
     fn process(&mut self, samples: &mut [f32], channels: usize) {
         self.reduction = 0.0;
-        for frame in samples.chunks_exact_mut(channels) {
-            let level = gain_to_db(self.envelope.next(frame_peak(frame)));
+        for frames in samples.chunks_mut(channels * STEP) {
+            let level = follow(&mut self.envelope, frames, channels);
             let change = (self.slope * (self.threshold - level)).min(0.0);
             self.reduction = self.reduction.min(change);
-            let gain = db_to_gain(change + self.makeup);
-            frame.iter_mut().for_each(|s| *s *= gain);
+            self.ramp.apply(frames, channels, db_to_gain(change + self.makeup));
         }
     }
 
@@ -73,6 +97,7 @@ impl Filter for Compressor {
 
 /// Makes quiet passages quieter, the softer relative of the gate.
 pub struct Expander {
+    ramp: Ramp,
     envelope: Envelope,
     threshold: f32,
     slope: f32,
@@ -83,6 +108,7 @@ pub struct Expander {
 impl Expander {
     pub fn new(c: &FilterConfig) -> Self {
         Self {
+            ramp: Ramp(1.0),
             envelope: Envelope::new(c.get("attackMs", 10.0, 0.1, 100.0), c.get("releaseMs", 50.0, 1.0, 1000.0)),
             threshold: c.get("thresholdDb", -40.0, -80.0, 0.0),
             slope: c.get("ratio", 2.0, 1.0, 20.0) - 1.0,
@@ -95,12 +121,11 @@ impl Expander {
 impl Filter for Expander {
     fn process(&mut self, samples: &mut [f32], channels: usize) {
         self.reduction = 0.0;
-        for frame in samples.chunks_exact_mut(channels) {
-            let level = gain_to_db(self.envelope.next(frame_peak(frame)));
+        for frames in samples.chunks_mut(channels * STEP) {
+            let level = follow(&mut self.envelope, frames, channels);
             let change = (self.slope * (level - self.threshold)).clamp(-60.0, 0.0);
             self.reduction = self.reduction.min(change);
-            let gain = db_to_gain(change + self.makeup);
-            frame.iter_mut().for_each(|s| *s *= gain);
+            self.ramp.apply(frames, channels, db_to_gain(change + self.makeup));
         }
     }
 
@@ -111,6 +136,7 @@ impl Filter for Expander {
 
 /// Lifts quiet passages and leaves loud ones alone.
 pub struct UpwardCompressor {
+    ramp: Ramp,
     envelope: Envelope,
     threshold: f32,
     slope: f32,
@@ -124,6 +150,7 @@ impl UpwardCompressor {
 
     pub fn new(c: &FilterConfig) -> Self {
         Self {
+            ramp: Ramp(1.0),
             envelope: Envelope::new(c.get("attackMs", 10.0, 0.1, 500.0), c.get("releaseMs", 50.0, 1.0, 1000.0)),
             threshold: c.get("thresholdDb", -20.0, -60.0, 0.0),
             slope: 1.0 - c.get("ratio", 0.5, 0.0, 1.0),
@@ -149,10 +176,9 @@ impl UpwardCompressor {
 
 impl Filter for UpwardCompressor {
     fn process(&mut self, samples: &mut [f32], channels: usize) {
-        for frame in samples.chunks_exact_mut(channels) {
-            let level = gain_to_db(self.envelope.next(frame_peak(frame)));
-            let gain = db_to_gain(self.lift(level) + self.makeup);
-            frame.iter_mut().for_each(|s| *s *= gain);
+        for frames in samples.chunks_mut(channels * STEP) {
+            let level = follow(&mut self.envelope, frames, channels);
+            self.ramp.apply(frames, channels, db_to_gain(self.lift(level) + self.makeup));
         }
     }
 }
@@ -251,7 +277,7 @@ impl Filter for Limiter {
         if self.delay.is_empty() {
             self.delay.resize(Self::LOOKAHEAD * channels, 0.0);
         }
-        self.reduction = 0.0;
+        let mut smallest = 1f32;
         for frame in samples.chunks_exact_mut(channels) {
             let peak = frame_peak(frame);
             let needed = if peak > self.ceiling { self.ceiling / peak } else { 1.0 };
@@ -270,7 +296,7 @@ impl Filter for Limiter {
             self.average.push_back(self.held);
             self.sum += self.held as f64 - self.average.pop_front().unwrap_or(1.0) as f64;
             let gain = (self.sum / Self::LOOKAHEAD as f64) as f32;
-            self.reduction = self.reduction.min(gain_to_db(gain));
+            smallest = smallest.min(gain);
 
             for s in frame.iter_mut() {
                 self.delay.push_back(*s);
@@ -278,6 +304,7 @@ impl Filter for Limiter {
                 *s = (self.delay.pop_front().unwrap_or(0.0) * gain).clamp(-self.ceiling, self.ceiling);
             }
         }
+        self.reduction = gain_to_db(smallest);
     }
 
     fn latency(&self) -> usize {
@@ -296,7 +323,10 @@ pub struct AutoLevel {
     noise_floor: super::NoiseFloor,
     pub gain_db: f32,
     applied: f32,
+    /// Keeps the present gain.
     pub frozen: bool,
+    /// Goes slowly back to the original volume.
+    pub resting: bool,
 }
 
 impl AutoLevel {
@@ -308,6 +338,7 @@ impl AutoLevel {
             gain_db: 0.0,
             applied: 1.0,
             frozen: false,
+            resting: false,
         }
     }
 }
@@ -318,7 +349,9 @@ impl Filter for AutoLevel {
         let level = crate::meter::Level::of(samples).rms_db();
         let floor = self.noise_floor.update(level);
         // Pauses say nothing about how loud somebody speaks.
-        if !self.frozen && level > -55.0 && level > floor + 9.0 {
+        if self.resting {
+            self.gain_db -= self.gain_db.clamp(-2.0 * seconds, 2.0 * seconds);
+        } else if !self.frozen && level > -55.0 && level > floor + 9.0 {
             let wanted = (self.target - level).clamp(-self.max_gain, self.max_gain);
             let step = if wanted > self.gain_db { 4.0 } else { 16.0 } * seconds;
             self.gain_db += (wanted - self.gain_db).clamp(-step, step);

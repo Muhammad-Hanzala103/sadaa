@@ -20,6 +20,8 @@ pub struct SteadyNoise {
     /// Lowest gain of a band: how much of the noise stays.
     floor: f32,
     target: f32,
+    /// 0 for clear tones to about 0.56 for pure noise: how evenly the sound fills its frequencies.
+    pub flatness: f32,
 }
 
 struct Channel {
@@ -64,7 +66,25 @@ impl SteadyNoise {
             backward,
             floor,
             target: floor,
+            flatness: 0.5,
         }
+    }
+
+    /// Averages over five octaves from 200 Hz, so a dull noise counts as noise too.
+    fn measure_flatness(spectrum: &[Complex<f32>]) -> f32 {
+        let mut sum = 0.0;
+        for octave in 0..5 {
+            let bins = &spectrum[4 << octave..8 << octave];
+            let count = bins.len() as f32;
+            let (mut logs, mut total) = (0.0, 0.0);
+            for bin in bins {
+                let power = bin.norm_sqr() + 1e-12;
+                logs += power.ln();
+                total += power;
+            }
+            sum += (logs / count).exp() / (total / count);
+        }
+        sum / 5.0
     }
 
     pub fn set_reduction(&mut self, db: f32) {
@@ -120,6 +140,9 @@ impl Filter for SteadyNoise {
             }
             // The lengths are fixed above, so neither transform can fail.
             let _ = self.forward.process_with_scratch(&mut c.time, &mut c.spectrum, &mut c.scratch);
+            if index == 0 {
+                self.flatness = Self::measure_flatness(&c.spectrum);
+            }
             c.gains(self.floor);
             c.spectrum[0].im = 0.0;
             c.spectrum[BINS - 1].im = 0.0;

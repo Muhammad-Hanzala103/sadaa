@@ -168,11 +168,11 @@ fn stereo_channels_stay_apart() {
     let all = ["gain", "steady", "noise", "lowCut", "hum", "eq", "compressor", "expander", "gate", "upward", "level", "limiter"];
     let configs: Vec<_> = all.iter().map(|k| FilterConfig::new(k, &[])).collect();
     let mut sound = vec![0.0; BLOCK * 2 * 100];
-    for (frame, s) in sound.chunks_exact_mut(2).zip(sine(500.0, -15.0, 1.0)) {
+    for (frame, s) in sound.as_chunks_mut::<2>().0.iter_mut().zip(sine(500.0, -15.0, 1.0)) {
         frame[0] = s;
     }
     let out = run(&mut Chain::new(&configs, 2), sound, 2);
-    assert!(out.chunks_exact(2).all(|f| f[1].abs() < 1e-4));
+    assert!(out.as_chunks::<2>().0.iter().all(|f| f[1].abs() < 1e-4));
 }
 
 #[test]

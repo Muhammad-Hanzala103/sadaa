@@ -1,7 +1,7 @@
 name: Engine
+# Started by hand while the repository is private; pull requests start it once it is public.
 on:
-  push:
-    paths: ["engine/**", "tools/setup.sh", ".github/workflows/engine.yml"]
+  workflow_dispatch:
   pull_request:
     paths: ["engine/**"]
 permissions:

@@ -526,7 +526,7 @@ mod tests {
     #[test]
     fn packet_lengths() {
         assert_eq!(packet_samples(&[0x78]), 960);
-        assert_eq!(packet_samples(&[0x18 | 0]), 2880);
+        assert_eq!(packet_samples(&[0x18]), 2880);
         assert_eq!(packet_samples(&[0x79]), 1920);
         assert_eq!(packet_samples(&[0x7b, 3]), 2880);
         assert_eq!(packet_samples(&[]), 0);
