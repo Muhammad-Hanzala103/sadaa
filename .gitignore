@@ -1,0 +1,39 @@
+# Build output
+.gradle/
+.kotlin/
+build/
+/engine/target/
+/engine/vendor/
+/app/src/main/jniLibs/
+*.apk
+*.aab
+
+# Settings of one computer
+local.properties
+.idea/
+.vscode/
+.claude/
+*.iml
+*.log
+.DS_Store
+
+# Never in the repository: keys, secrets, recordings of people, databases
+.env
+.env.*
+!.env.example
+signing/
+*.jks
+*.keystore
+*.p12
+*.pem
+keystore.properties
+secrets.properties
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.bak
+*.opus
+*.ogg
+*.wav
+*.mp3

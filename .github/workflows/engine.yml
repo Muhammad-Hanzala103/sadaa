@@ -1,0 +1,37 @@
+name: Engine
+on:
+  push:
+    paths: ["engine/**", "tools/setup.sh", ".github/workflows/engine.yml"]
+  pull_request:
+    paths: ["engine/**"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: engine
+    steps:
+      - uses: actions/checkout@v6
+      - run: sh ../tools/setup.sh
+      - run: rustup toolchain install stable --profile minimal -c clippy -c rustfmt && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: engine
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test -- --nocapture
+        env:
+          SADAA_KEEP: ${{ github.workspace }}/samples
+      - name: Other programs accept the files
+        run: |
+          sudo apt-get install -y -qq opus-tools ffmpeg > /dev/null
+          for f in ../samples/*.opus; do
+            case "$f" in *broken*) continue ;; esac
+            echo "== $f"
+            opusinfo "$f" | tee /tmp/info | grep -E "Playback|Average|WARNING|ERROR" || true
+            ! grep -qE "WARNING|ERROR" /tmp/info
+            ffmpeg -v error -i "$f" -f null -
+          done

@@ -1,0 +1,37 @@
+[package]
+name = "sadaa-engine"
+version = "1.0.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+description = "Audio engine of Sadaa: filters, Opus encoding, Ogg files, playback and editing"
+publish = false
+
+[lib]
+name = "sadaa_engine"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = ["codec"]
+# Builds libopus from source (needs a C compiler and CMake). Without it only the filters and the
+# Ogg container are compiled, which is enough to test them on a machine without a C compiler.
+codec = ["dep:cmake", "dep:jni", "dep:serde_json"]
+
+[dependencies]
+jni = { version = "0.21", default-features = false, optional = true }
+realfft = "3"
+nnnoiseless = { version = "0.5", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", optional = true }
+
+[build-dependencies]
+cmake = { version = "0.1", optional = true }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = "symbols"
+
+# Real-time filters are far too slow without optimisation, also in tests.
+[profile.dev]
+opt-level = 2
