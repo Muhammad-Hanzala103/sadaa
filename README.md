@@ -89,7 +89,7 @@ They work while recording, and on finished recordings under *Clean up sound*, wh
 
 Needs Android 8.0 or newer. One file serves phones with 32-bit and 64-bit ARM and x86-64 processors.
 
-1. Download [`Sadaa.apk`](https://github.com/Muhammad-Hanzala103/sadaa/releases/latest/download/Sadaa.apk). While this repository is private, only people with access to it can do so, signed in to GitHub.
+1. Download [`Sadaa.apk`](https://github.com/Muhammad-Hanzala103/sadaa/releases/latest/download/Sadaa.apk).
 2. Open it on the phone. Android asks once whether your browser or file manager may install apps: allow it.
 3. Open Sadaa, choose the language, press the red button, and allow the microphone.
 
@@ -247,7 +247,7 @@ English and Roman Urdu, switched at the top of the first page. Light, dark, or l
 
 ## Contributing
 
-Reports and suggestions are welcome as issues once the repository is public. Changes to the engine need a test, changes to texts are needed in both languages.
+Reports and suggestions are welcome as [issues](https://github.com/Muhammad-Hanzala103/sadaa/issues). Changes to the engine need a test, changes to texts are needed in both languages.
 
 ## License and credits
 
