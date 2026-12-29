@@ -5,9 +5,10 @@
 <img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-0B5D66"> <img alt="Kotlin and Rust" src="https://img.shields.io/badge/Kotlin%20%2B%20Rust-14201F"> <img alt="Opus 1.6.1" src="https://img.shields.io/badge/Opus-1.6.1-0B5D66"> <img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-14201F"> <img alt="GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-0B5D66">
 </p>
 
-<!-- download -->
-> **Status:** version 1.0.0 is complete and passes its automatic tests. The last step before the first release is a trial of real recordings on a phone.
-<!-- /download -->
+<p align="center">
+<a href="https://github.com/Muhammad-Hanzala103/sadaa/releases/latest/download/Sadaa.apk"><img alt="Download Sadaa.apk" src="https://img.shields.io/badge/Download-Sadaa.apk-CF3323?style=for-the-badge&logo=android&logoColor=white"></a><br>
+<sub>Android 8.0 or newer · 8.2 MB · <a href="#install">how to install</a></sub>
+</p>
 
 <p align="center">
 <img src="docs/images/record.webp" width="24%" alt="First page with five simple modes"> <img src="docs/images/player.webp" width="24%" alt="Player with waveform, speed and marks"> <img src="docs/images/clean.webp" width="24%" alt="Filters on a finished recording"> <img src="docs/images/editor.webp" width="24%" alt="Editor">
@@ -88,7 +89,7 @@ They work while recording, and on finished recordings under *Clean up sound*, wh
 
 Needs Android 8.0 or newer. One file serves phones with 32-bit and 64-bit ARM and x86-64 processors.
 
-1. Get `Sadaa.apk` from the [releases](https://github.com/Muhammad-Hanzala103/sadaa/releases) of this repository.
+1. Download [`Sadaa.apk`](https://github.com/Muhammad-Hanzala103/sadaa/releases/latest/download/Sadaa.apk). While this repository is private, only people with access to it can do so, signed in to GitHub.
 2. Open it on the phone. Android asks once whether your browser or file manager may install apps: allow it.
 3. Open Sadaa, choose the language, press the red button, and allow the microphone.
 
@@ -182,7 +183,7 @@ cd .. && ./gradlew test      # settings, texts, and the app itself
 ```
 
 - **Engine, 36 tests:** every filter against known signals, every bitrate and channel mode, exact length, lossless cutting, damaged files, rescue after a crash, loudness, size of three hours. One of them measures speed and runs only when asked for.
-- **App, 15 tests:** opens every page in both languages, light and dark, and on a small phone with letters at 150 %; edits, joins, stops, rescues and deletes real files with the real engine; checks that both languages have the same texts. The tests with the engine are skipped when `sadaa.hostEngine` is not set.
+- **App, 16 tests:** opens every page in both languages, light and dark, and on a small phone with letters at 150 %; edits, joins, stops, rescues and deletes real files with the real engine; checks that both languages have the same texts. The tests with the engine are skipped when `sadaa.hostEngine` is not set.
 
 ## Measured
 
@@ -193,8 +194,12 @@ cd .. && ./gradlew test      # settings, texts, and the app itself
 | *Auto*, distant voice with a fan | Voice from -40 to -23 dB, pauses from -50 to -68 dB |
 | *Auto*, near voice with a fan | Voice stays at -22 dB, pauses from -46 to -76 dB |
 | Speed of the engine on a Xiaomi 12T, one core | No filter: 100 times faster than real time; *Auto*: 51 times; eleven filters at once: 42 times |
+| Recording in *Auto* on a Xiaomi 12T, screen off | 19 % of one processor core |
+| The same with the screen on and the moving waveform | 61 % of one core, 73 MB of memory |
 | Cold start on a Xiaomi 12T | 0.23 to 0.41 s |
 | Size of the app | 8.2 MB for three kinds of processors |
+
+On the Xiaomi 12T (Android 15) a recording of 1:42 was made with the microphone: marked, paused, resumed, with the screen off and locked for part of it, saved, played, and deleted for good. Other phones, headsets, USB microphones and recordings of several hours have not been tried yet.
 
 The sizes and levels come from 50 seconds of synthetic speech with artificial fan noise, scaled up to three hours. Real rooms differ, and louder or livelier recordings are larger.
 
@@ -231,13 +236,14 @@ English and Roman Urdu, switched at the top of the first page. Light, dark, or l
 
 ## Roadmap
 
+- Less work for the processor while the recording page is open
 - Upload to Google Drive and links for sharing, as a choice
 
 ## Versions
 
 | Version | |
 |---|---|
-| 1.0.0 | First version |
+| [1.0.0](https://github.com/Muhammad-Hanzala103/sadaa/releases/tag/v1.0.0) | First version |
 
 ## Contributing
 

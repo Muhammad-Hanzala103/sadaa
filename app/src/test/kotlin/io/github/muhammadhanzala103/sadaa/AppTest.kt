@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -185,6 +186,32 @@ class AppTest {
     @Test
     @Config(qualifiers = "w320dp-h568dp-xhdpi", fontScale = 1.5f)
     fun `all pages on a small phone with large letters`() = allPages(AppLanguage.RomanUrdu, AppTheme.Light)
+
+    @Test
+    fun `deleting for good asks first and then does it every time`() {
+        val ids = (1..6).map { record("Old $it", 1) }
+        val files = wait { ids.map { app.library.sound(app.library.get(it)!!) } }
+        wait { app.library.trash(ids) }
+        open().use {
+            tap(text(R.string.nav_library))
+            compose.onNodeWithContentDescription(text(R.string.trash)).performClick()
+            for (left in ids.size downTo 1) {
+                waitForText(text(R.string.trash_text))
+                compose.waitUntil(10_000) { wait { app.library.trash.first().size } == left }
+                val bins = compose.onAllNodesWithContentDescription(text(R.string.delete_forever))
+                bins.onFirst().performClick()
+                waitForText(text(R.string.delete_forever_text))
+                tap(text(R.string.cancel))
+                assertEquals(left, wait { app.library.trash.first().size })
+                bins.onFirst().performClick()
+                waitForText(text(R.string.delete_forever_text))
+                compose.onAllNodesWithText(text(R.string.delete_forever)).onLast().performClick()
+                compose.waitUntil(10_000) { wait { app.library.trash.first().size } == left - 1 }
+            }
+            waitForText(text(R.string.trash_empty))
+        }
+        assertTrue(files.none { it.exists() })
+    }
 
     @Test
     fun `keeping a part makes a new recording and leaves the old one`() {
