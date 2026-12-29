@@ -177,10 +177,11 @@ Settings in `local.properties` (never committed), all optional except the SDK:
 
 ```sh
 cd engine && cargo test      # filters, codec, container, editor
+cargo test --release -- --ignored    # speed; alone, on a machine that does nothing else
 cd .. && ./gradlew test      # settings, texts, and the app itself
 ```
 
-- **Engine, 36 tests:** every filter against known signals, every bitrate and channel mode, exact length, lossless cutting, damaged files, rescue after a crash, loudness, size of three hours.
+- **Engine, 36 tests:** every filter against known signals, every bitrate and channel mode, exact length, lossless cutting, damaged files, rescue after a crash, loudness, size of three hours. One of them measures speed and runs only when asked for.
 - **App, 15 tests:** opens every page in both languages, light and dark, and on a small phone with letters at 150 %; edits, joins, stops, rescues and deletes real files with the real engine; checks that both languages have the same texts. The tests with the engine are skipped when `sadaa.hostEngine` is not set.
 
 ## Measured

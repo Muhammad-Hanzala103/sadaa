@@ -315,7 +315,9 @@ fn waveform_of_a_foreign_file() {
     assert!(player::waveform(&file("broken")).is_err());
 }
 
+/// Measures time, so it must run alone, best on a phone: `cargo test --release -- --ignored`.
 #[test]
+#[ignore = "needs a computer or phone that does nothing else"]
 fn fast_enough_for_small_phones() {
     let sound = speech(20);
     let all = ["lowCut", "hum", "steady", "noise", "gate", "expander", "upward", "compressor", "eq", "level", "limiter"];
