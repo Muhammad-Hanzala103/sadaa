@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -24,8 +25,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.muhammadhanzala103.sadaa.R
@@ -53,15 +59,21 @@ fun rememberWaveform(app: SadaaApp, recording: Recording?): FloatArray {
 @Composable
 fun PlayerControls(app: SadaaApp, state: PlayState) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-        RoundIcon(Icons.Replay, stringResource(R.string.rewind_10)) { app.player.skip(-PlaybackService.SKIP_MS) }
+        SkipButton(Icons.Replay, stringResource(R.string.rewind_10)) { app.player.skip(-PlaybackService.SKIP_MS) }
         RoundButton(if (state.playing) Icons.Pause else Icons.Play, stringResource(if (state.playing) R.string.pause else R.string.play), large = true) { app.player.toggle() }
-        RoundIcon(Icons.Forward, stringResource(R.string.forward_10)) { app.player.skip(PlaybackService.SKIP_MS) }
+        SkipButton(Icons.Forward, stringResource(R.string.forward_10)) { app.player.skip(PlaybackService.SKIP_MS) }
     }
 }
 
+/** An arrow with the number of seconds below it. */
 @Composable
-private fun RoundIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    IconButton(onClick) { Icon(icon, label, tint = MaterialTheme.colorScheme.primary) }
+private fun SkipButton(icon: ImageVector, label: String, onClick: () -> Unit) {
+    Surface(onClick, Modifier.semantics { contentDescription = label }, shape = MaterialTheme.shapes.medium, color = Color.Transparent, contentColor = MaterialTheme.colorScheme.primary) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Icon(icon, null, Modifier.size(30.dp))
+            Text("${PlaybackService.SKIP_MS / 1000} s", style = MaterialTheme.typography.labelMedium, modifier = Modifier.clearAndSetSemantics {})
+        }
+    }
 }
 
 @Composable
@@ -102,7 +114,7 @@ fun PlayerPage(app: SadaaApp, navigator: Navigator, id: Long, say: (String) -> U
                 PlayerControls(app, state)
                 if (state.failed) Text(stringResource(R.string.play_failed), color = LocalSignals.current.record)
             }
-            Choice(stringResource(R.string.speed), listOf(0.75f, 1f, 1.25f, 1.5f, 2f).map { it to "${Format.value(it, "")}×" }, state.speed) { app.player.setSpeed(it) }
+            Choice(stringResource(R.string.speed), listOf(0.75f, 1f, 1.25f, 1.5f, 2f).map { it to "${Format.value(it, "")}×" }, state.speed, compact = true) { app.player.setSpeed(it) }
         }
 
         SectionTitle(stringResource(R.string.bookmarks))
@@ -112,7 +124,7 @@ fun PlayerPage(app: SadaaApp, navigator: Navigator, id: Long, say: (String) -> U
             }
             recording.bookmarks.forEach { mark ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface({ app.player.seek(mark.ms) }, Modifier.weight(1f), color = androidx.compose.ui.graphics.Color.Transparent) {
+                    Surface({ app.player.seek(mark.ms) }, Modifier.weight(1f), color = Color.Transparent) {
                         Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             Text(Format.time(mark.ms), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                             Text(mark.text, style = MaterialTheme.typography.bodyLarge)

@@ -101,7 +101,7 @@ fun PageHeader(title: String, onBack: (() -> Unit)? = null, actions: @Composable
     Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) IconButton(onBack) { Icon(Icons.Back, stringResource(R.string.back)) }
         Text(
-            title, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            title, style = if (title.length <= 14) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(start = if (onBack == null) 4.dp else 0.dp).semantics { heading() },
         )
         actions()
@@ -142,7 +142,7 @@ fun ActionRow(icon: ImageVector, title: String, text: String? = null, color: Col
 /** A few choices next to each other; exactly one is chosen. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun <T> Choice(title: String?, options: List<Pair<T, String>>, selected: T, info: InfoText? = null, onSelect: (T) -> Unit) {
+fun <T> Choice(title: String?, options: List<Pair<T, String>>, selected: T, info: InfoText? = null, compact: Boolean = false, onSelect: (T) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, bottom = 4.dp)) {
         if (title != null) {
             Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -150,12 +150,12 @@ fun <T> Choice(title: String?, options: List<Pair<T, String>>, selected: T, info
                 if (info != null) InfoButton(info)
             }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(if (compact) 5.dp else 8.dp)) {
             options.forEach { (value, name) ->
                 FilterChip(
                     selected = value == selected, onClick = { onSelect(value) },
                     label = { Text(name, style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(vertical = 8.dp)) },
-                    leadingIcon = if (value == selected) ({ Icon(Icons.Check, null, Modifier.size(18.dp)) }) else null,
+                    leadingIcon = if (value == selected && !compact) ({ Icon(Icons.Check, null, Modifier.size(18.dp)) }) else null,
                 )
             }
         }

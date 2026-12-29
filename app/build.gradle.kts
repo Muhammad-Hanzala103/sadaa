@@ -1,3 +1,4 @@
+import java.time.Duration
 import java.util.Properties
 import javax.inject.Inject
 import org.gradle.process.ExecOperations
@@ -62,6 +63,18 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    // The tests run the real app on the computer, with the real engine if `sadaa.hostEngine` in local.properties
+    // names the folder of an engine that was built for the computer (cargo build in engine/).
+    testOptions.unitTests {
+        isIncludeAndroidResources = true
+        all { test ->
+            local.getProperty("sadaa.hostEngine")?.let { test.jvmArgs("-Djava.library.path=$it", "-Dsadaa.engine=true", "--enable-native-access=ALL-UNNAMED") }
+            local.getProperty("sadaa.screenshots")?.let { test.systemProperty("sadaa.screenshots", it) }
+            test.maxHeapSize = "2g"
+            test.timeout = Duration.ofMinutes(8)
+        }
     }
 
     // Cargo has already removed the symbols.
@@ -154,4 +167,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test)
 }

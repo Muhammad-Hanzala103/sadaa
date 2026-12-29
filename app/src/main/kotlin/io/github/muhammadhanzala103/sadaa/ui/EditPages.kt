@@ -2,6 +2,7 @@ package io.github.muhammadhanzala103.sadaa.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -161,11 +162,14 @@ fun EditorPage(app: SadaaApp, navigator: Navigator, id: Long, say: (String) -> U
 /** The time of one edge with buttons for a tenth of a second. */
 @Composable
 private fun Edge(name: String, ms: Long, onMove: (Int) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-        TextButton({ onMove(-1) }) { Text("−0.1 s") }
-        Text(Format.exactTime(ms), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-        TextButton({ onMove(1) }) { Text("+0.1 s") }
+    // With large letters the buttons go to a line of their own.
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+        Text(name, style = MaterialTheme.typography.titleMedium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            TextButton({ onMove(-1) }) { Text("−0.1 s") }
+            Text(Format.exactTime(ms), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            TextButton({ onMove(1) }) { Text("+0.1 s") }
+        }
     }
 }
 

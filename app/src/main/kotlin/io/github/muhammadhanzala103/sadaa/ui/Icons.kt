@@ -66,8 +66,8 @@ object Icons {
     val Join by lines("join", "M3,8h7v8h-7z", "M14,8h7v8h-7z", "M10,12h4")
     val Fade by lines("fade", "M3,19l6,-13h6l6,13")
     val Volume by lines("volume", "M4,9.5h3.5l4.5,-4v13l-4.5,-4h-3.5z", "M15.5,9a4,4 0 0 1 0,6", "M18,6.5a7.5,7.5 0 0 1 0,11")
-    val Replay by lines("replay", "M4,12a8,8 0 1 0 2.5,-5.8l-2.5,2.3", "M4,4v4.5h4.5", "M10,10l1.5,-1v6.5")
-    val Forward by lines("forward", "M20,12a8,8 0 1 1 -2.5,-5.8l2.5,2.3", "M20,4v4.5h-4.5", "M11,10l1.5,-1v6.5")
+    val Replay by lines("replay", "M4,12a8,8 0 1 0 2.5,-5.8l-2.5,2.3", "M4,4v4.5h4.5")
+    val Forward by lines("forward", "M20,12a8,8 0 1 1 -2.5,-5.8l2.5,2.3", "M20,4v4.5h-4.5")
 }
 
 private const val STAR = "M12,3.5l2.6,5.4l5.9,0.8l-4.3,4.1l1,5.9l-5.2,-2.8l-5.2,2.8l1,-5.9l-4.3,-4.1l5.9,-0.8z"

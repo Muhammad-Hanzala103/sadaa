@@ -35,7 +35,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -147,7 +149,7 @@ fun AppRoot(app: SadaaApp, settings: AppSettings, recordNow: Boolean, onRecordHa
                         }
                         NavigationBarItem(
                             selected = page == current, onClick = { navigator.tab(page) },
-                            icon = { Icon(icon, null) }, label = { Text(stringResource(label), style = MaterialTheme.typography.labelMedium, maxLines = 1) },
+                            icon = { Icon(icon, null) }, label = { BarLabel(stringResource(label)) },
                         )
                     }
                 }
@@ -179,6 +181,15 @@ fun AppRoot(app: SadaaApp, settings: AppSettings, recordNow: Boolean, onRecordHa
             stringResource(R.string.permission_title), stringResource(R.string.permission_text), stringResource(R.string.open_settings),
             onClose = { refused = false },
         ) { context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))) }
+    }
+}
+
+/** Four names have to fit beside each other, so they do not grow with the letter size of the phone; the pages do. */
+@Composable
+private fun BarLabel(text: String) {
+    val density = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale.coerceAtMost(1f))) {
+        Text(text, style = MaterialTheme.typography.labelMedium, maxLines = 1)
     }
 }
 
