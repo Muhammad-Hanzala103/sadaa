@@ -102,6 +102,7 @@
     <string name="forward_10">10 seconds on</string>
     <string name="bookmarks">Marks</string>
     <string name="bookmark_add">Mark this spot</string>
+    <string name="bookmark_delete">Delete the mark</string>
     <string name="bookmark_name">Name of the mark</string>
     <string name="bookmarks_hint">Marks take you straight back to important moments.</string>
     <string name="edit">Edit</string>

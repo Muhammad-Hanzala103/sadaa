@@ -33,12 +33,12 @@ private fun DrawScope.bar(x: Float, width: Float, level: Float, color: Color) {
     drawRoundRect(color, Offset(x, (size.height - height) / 2), Size(width, height), CornerRadius(width / 2))
 }
 
-/** The sound of the last seconds, moving to the left. [tick] only makes it draw again. */
+/** The sound of the last seconds, moving to the left. [tick] is read only while drawing, so a new value draws again and does nothing else. */
 @Composable
-fun LiveWave(history: LevelHistory, tick: Long, active: Boolean, modifier: Modifier = Modifier) {
+fun LiveWave(history: LevelHistory, tick: () -> Long, active: Boolean, modifier: Modifier = Modifier) {
     val signals = LocalSignals.current
     Canvas(modifier) {
-        @Suppress("UNUSED_EXPRESSION") tick
+        tick()
         val width = 4.dp.toPx()
         val step = 7.dp.toPx()
         val count = (size.width / step).toInt()
@@ -126,19 +126,20 @@ fun RangeWave(levels: FloatArray, from: Float, to: Float, position: Float?, edge
 
 /** Loudness from -60 to 0 dB: green, amber from -12, red from -3. */
 @Composable
-fun LevelMeter(db: Float, description: String, modifier: Modifier = Modifier) {
+fun LevelMeter(level: () -> Float, description: String, modifier: Modifier = Modifier) {
     val signals = LocalSignals.current
     Canvas(modifier.fillMaxWidth().height(14.dp).semantics { contentDescription = description }) {
         val count = 40
         val step = size.width / count
+        val db = level()
         for (i in 0 until count) {
-            val level = -60f + 60f * i / count
+            val mark = -60f + 60f * i / count
             val color = when {
-                level >= -3f -> signals.record
-                level >= -12f -> signals.warn
+                mark >= -3f -> signals.record
+                mark >= -12f -> signals.warn
                 else -> signals.good
             }
-            drawRoundRect(if (db > level) color else signals.waveRest.copy(alpha = 0.5f), Offset(i * step, 0f), Size(step * 0.72f, size.height), CornerRadius(2.dp.toPx()))
+            drawRoundRect(if (db > mark) color else signals.waveRest.copy(alpha = 0.5f), Offset(i * step, 0f), Size(step * 0.72f, size.height), CornerRadius(2.dp.toPx()))
         }
     }
 }

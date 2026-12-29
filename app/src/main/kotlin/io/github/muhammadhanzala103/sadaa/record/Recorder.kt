@@ -33,15 +33,6 @@ enum class RecordNote { None, NoMicrophone, StorageFull, Failed, Silenced, Pause
 
 data class RecordState(
     val phase: Phase = Phase.Idle,
-    val elapsedMs: Long = 0,
-    /** Levels in dB, from -120 to 0. */
-    val inputDb: Float = -120f,
-    val outputDb: Float = -120f,
-    val reductionDb: Float = 0f,
-    /** The microphone was overdriven within the last two seconds. */
-    val clipping: Boolean = false,
-    val music: Boolean = false,
-    val bytes: Long = 0,
     val bookmarks: List<Bookmark> = emptyList(),
     val note: RecordNote = RecordNote.None,
     /** The recording that was just saved, for the user interface to open. */
@@ -51,10 +42,24 @@ data class RecordState(
     val busy: Boolean get() = phase != Phase.Idle
 }
 
+/** What changes all the time while recording. Kept apart, so that only the parts of the screen that show it are drawn again. */
+data class LiveState(
+    val elapsedMs: Long = 0,
+    /** Level of the microphone in dB, from -120 to 0. */
+    val inputDb: Float = -120f,
+    /** The microphone was overdriven within the last two seconds. */
+    val clipping: Boolean = false,
+    val music: Boolean = false,
+    val bytes: Long = 0,
+)
+
 /** The one recording that can run at a time. It works on a thread of its own; [RecordingService] keeps the app alive. */
 class Recorder(private val app: SadaaApp) {
     private val mutable = MutableStateFlow(RecordState())
     val state: StateFlow<RecordState> = mutable.asStateFlow()
+
+    private val mutableLive = MutableStateFlow(LiveState())
+    val live: StateFlow<LiveState> = mutableLive.asStateFlow()
 
     /** The last loudness values, ten per second, from 0 to 1, for the moving picture. Read only from the main thread. */
     val history = LevelHistory()
@@ -77,6 +82,7 @@ class Recorder(private val app: SadaaApp) {
             newFilters = null
         }
         history.clear()
+        mutableLive.value = LiveState()
         mutable.value = RecordState(phase = Phase.Starting, settings = settings)
         val intent = Intent(app, RecordingService::class.java).putExtra(RecordingService.MODE, modeId)
         runCatching { ContextCompat.startForegroundService(app, intent) }.onFailure {
@@ -100,7 +106,7 @@ class Recorder(private val app: SadaaApp) {
         mutable.update { it.copy(settings = settings) }
     }
 
-    fun addBookmark() = mutable.update { if (it.phase == Phase.Recording || it.phase == Phase.Paused) it.copy(bookmarks = it.bookmarks + Bookmark(it.elapsedMs)) else it }
+    fun addBookmark() = mutable.update { if (it.phase == Phase.Recording || it.phase == Phase.Paused) it.copy(bookmarks = it.bookmarks + Bookmark(live.value.elapsedMs)) else it }
 
     /** The user interface has dealt with the saved recording or the message. */
     fun acknowledge() = mutable.update { if (it.phase == Phase.Idle) RecordState() else it.copy(note = RecordNote.None) }
@@ -201,7 +207,6 @@ class Recorder(private val app: SadaaApp) {
         var shownAt = 0L
         var pausedForCall = false
         var running = true
-        var peak = -120f
         var frames = 0L
         mutable.update { it.copy(phase = Phase.Recording) }
         while (true) {
@@ -237,7 +242,8 @@ class Recorder(private val app: SadaaApp) {
                 // While paused the microphone is really off; Android then also hides its green dot.
                 if (pause) microphone.stop() else microphone.start()
                 running = !pause
-                mutable.update { it.copy(phase = if (pause) Phase.Paused else Phase.Recording, inputDb = -120f, outputDb = -120f) }
+                mutable.update { it.copy(phase = if (pause) Phase.Paused else Phase.Recording) }
+                mutableLive.update { it.copy(inputDb = -120f, clipping = false) }
             }
             if (!running) {
                 lock.withLock { if (!stopWanted) changed.awaitNanos(300_000_000) }
@@ -247,26 +253,22 @@ class Recorder(private val app: SadaaApp) {
             val count = microphone.read(buffer)
             frames = Native.recorderWrite(handle, buffer, count, status)
             if (status[4] > 0) clippedAt = now
-            peak = maxOf(peak, status[2])
             history.offer(status[2], frames)
-            if (now - shownAt >= 50) {
+            if (now - shownAt >= SHOW_EVERY_MS) {
                 shownAt = now
-                val elapsed = frames * 1000 / Microphone.RATE
-                val bytes = Native.recorderBytes(handle)
-                val output = peak
-                peak = -120f
-                mutable.update {
-                    it.copy(
-                        elapsedMs = elapsed, inputDb = status[0], outputDb = output, reductionDb = status[5],
-                        clipping = now - clippedAt < 2000, music = status[6] > 0, bytes = bytes,
-                    )
-                }
+                mutableLive.value = LiveState(
+                    elapsedMs = frames * 1000 / Microphone.RATE, inputDb = status[0],
+                    clipping = now - clippedAt < 2000, music = status[6] > 0, bytes = Native.recorderBytes(handle),
+                )
             }
         }
     }
 
     private companion object {
         const val TAG = "Recorder"
+
+        /** As often as the moving picture gets a new line. */
+        const val SHOW_EVERY_MS = 100
 
         /** Recording ends while there is still room to close the file properly. */
         const val MINIMUM_SPACE = 20L * 1024 * 1024

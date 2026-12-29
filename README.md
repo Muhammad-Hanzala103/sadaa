@@ -2,7 +2,7 @@
 <p align="center"><b>A sound recorder for Android with studio filters, three hours in about 20 MB, and not a single ad.</b></p>
 
 <p align="center">
-<img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-0B5D66"> <img alt="Kotlin and Rust" src="https://img.shields.io/badge/Kotlin%20%2B%20Rust-14201F"> <img alt="Opus 1.6.1" src="https://img.shields.io/badge/Opus-1.6.1-0B5D66"> <img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-14201F"> <img alt="GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-0B5D66">
+<img alt="Android 8.0+" src="https://img.shields.io/badge/Android-8.0%2B-0B5D66"> <img alt="Kotlin and Rust" src="https://img.shields.io/badge/Kotlin%20%2B%20Rust-14201F"> <img alt="Opus 1.6.1" src="https://img.shields.io/badge/Opus-1.6.1-0B5D66"> <img alt="Version 1.0.1" src="https://img.shields.io/badge/version-1.0.1-14201F"> <img alt="GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-0B5D66">
 </p>
 
 <p align="center">
@@ -194,12 +194,13 @@ cd .. && ./gradlew test      # settings, texts, and the app itself
 | *Auto*, distant voice with a fan | Voice from -40 to -23 dB, pauses from -50 to -68 dB |
 | *Auto*, near voice with a fan | Voice stays at -22 dB, pauses from -46 to -76 dB |
 | Speed of the engine on a Xiaomi 12T, one core | No filter: 100 times faster than real time; *Auto*: 51 times; eleven filters at once: 42 times |
-| Recording in *Auto* on a Xiaomi 12T, screen off | 19 % of one processor core |
-| The same with the screen on and the moving waveform | 61 % of one core, 73 MB of memory |
+| Recording in *Auto* on a Xiaomi 12T, screen off (1.0.0) | 19 % of one processor core |
+| The same with the app in the background | 22 % of one core |
+| The same with the screen on and the moving waveform | 40 % of one core (61 % in 1.0.0), 66 MB of memory |
 | Cold start on a Xiaomi 12T | 0.23 to 0.41 s |
 | Size of the app | 8.2 MB for three kinds of processors |
 
-On the Xiaomi 12T (Android 15) a recording of 1:42 was made with the microphone: marked, paused, resumed, with the screen off and locked for part of it, saved, played, and deleted for good. Other phones, headsets, USB microphones and recordings of several hours have not been tried yet.
+On the Xiaomi 12T (Android 15) a recording of 1:42 was made with version 1.0.0 and the microphone: marked, paused, resumed, with the screen off and locked for part of it, saved, played, and deleted for good. Version 1.0.1 was installed over it, kept the recordings, and made one of 1:08 in the same way, without locking the screen. Other phones, headsets, USB microphones and recordings of several hours have not been tried yet.
 
 The sizes and levels come from 50 seconds of synthetic speech with artificial fan noise, scaled up to three hours. Real rooms differ, and louder or livelier recordings are larger.
 
@@ -236,13 +237,13 @@ English and Roman Urdu, switched at the top of the first page. Light, dark, or l
 
 ## Roadmap
 
-- Less work for the processor while the recording page is open
 - Upload to Google Drive and links for sharing, as a choice
 
 ## Versions
 
 | Version | |
 |---|---|
+| [1.0.1](https://github.com/Muhammad-Hanzala103/sadaa/releases/tag/v1.0.1) | A third less work for the processor on the recording page; the year in the list of recordings; clearer names for screen readers |
 | [1.0.0](https://github.com/Muhammad-Hanzala103/sadaa/releases/tag/v1.0.0) | First version |
 
 ## Contributing

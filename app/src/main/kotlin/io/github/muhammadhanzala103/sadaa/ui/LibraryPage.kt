@@ -164,7 +164,7 @@ fun RecordingRow(recording: Recording, chosen: Boolean, onClick: () -> Unit, onL
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(recording.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
-                    listOfNotNull(Format.time(recording.durationMs), Format.size(recording.bytes), Format.date(recording.createdAt).substringBeforeLast(','), recording.folder.ifEmpty { null }).joinToString("  ·  "),
+                    listOfNotNull(Format.time(recording.durationMs), Format.size(recording.bytes), Format.day(recording.createdAt), recording.folder.ifEmpty { null }).joinToString("  ·  "),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (extra != null) Text(extra, style = MaterialTheme.typography.labelMedium, color = LocalSignals.current.warn)

@@ -131,7 +131,7 @@ fun PlayerPage(app: SadaaApp, navigator: Navigator, id: Long, say: (String) -> U
                         }
                     }
                     IconButton({ naming = mark }) { Icon(Icons.Pencil, stringResource(R.string.bookmark_name)) }
-                    IconButton({ app.scope.launch { app.library.setBookmarks(id, recording.bookmarks - mark) } }) { Icon(Icons.Close, stringResource(R.string.delete)) }
+                    IconButton({ app.scope.launch { app.library.setBookmarks(id, recording.bookmarks - mark) } }) { Icon(Icons.Close, stringResource(R.string.bookmark_delete)) }
                 }
             }
             ActionRow(Icons.Flag, stringResource(R.string.bookmark_add)) { app.scope.launch { app.library.setBookmarks(id, (recording.bookmarks + Bookmark(state.positionMs)).distinct()) } }

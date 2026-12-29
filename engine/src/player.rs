@@ -95,7 +95,7 @@ impl Player {
         self.buffer.clear();
         self.used = 0;
         let size = BLOCK * self.channels;
-        while self.buffer.is_empty() || self.buffer.len() % size != 0 {
+        while self.buffer.is_empty() || !self.buffer.len().is_multiple_of(size) {
             let left = self.length - self.decoded;
             if left == 0 {
                 break;

@@ -118,6 +118,8 @@ abstract class BuildEngine @Inject constructor(private val exec: ExecOperations)
         val path = searchPath.get() + File.pathSeparator + System.getenv("PATH")
         val cargo = path.split(File.pathSeparator).map { File(it, if (windows) "cargo.exe" else "cargo") }.firstOrNull { it.isFile }
             ?: error("cargo was not found: install Rust from rustup.rs, or set sadaa.path in local.properties")
+        // Messages of the libraries should not name the folders of the computer that built the app.
+        val hideFolder = variables["CARGO_HOME"]?.takeIf { ' ' !in it }?.let { " --remap-path-prefix=$it=cargo" }.orEmpty()
         abis.get().forEach { (abi, target) ->
             // The compiler of the NDK calls 32-bit ARM differently from Rust.
             val clangTarget = target.replace("armv7-", "armv7a-") + "26"
@@ -129,7 +131,7 @@ abstract class BuildEngine @Inject constructor(private val exec: ExecOperations)
                 environment("PATH", path)
                 environment("ANDROID_NDK_HOME", ndk)
                 environment("CARGO_TARGET_${name}_LINKER", clang.path)
-                environment("CARGO_TARGET_${name}_RUSTFLAGS", "-Clink-arg=--target=$clangTarget -Clink-arg=-Wl,-z,max-page-size=16384")
+                environment("CARGO_TARGET_${name}_RUSTFLAGS", "-Clink-arg=--target=$clangTarget -Clink-arg=-Wl,-z,max-page-size=16384$hideFolder")
                 commandLine(cargo.path, "build", "--release", "--target", target)
             }
             targetDir.resolve("$target/release/libsadaa_engine.so").copyTo(output.get().file("$abi/libsadaa_engine.so").asFile, overwrite = true)

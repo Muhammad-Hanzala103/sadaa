@@ -1,6 +1,7 @@
 package io.github.muhammadhanzala103.sadaa.ui
 
 import android.view.WindowManager
+import androidx.annotation.StringRes
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -28,6 +29,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,18 +43,21 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.muhammadhanzala103.sadaa.R
 import io.github.muhammadhanzala103.sadaa.SadaaApp
 import io.github.muhammadhanzala103.sadaa.data.AppLanguage
 import io.github.muhammadhanzala103.sadaa.data.AppSettings
 import io.github.muhammadhanzala103.sadaa.data.AppTheme
 import io.github.muhammadhanzala103.sadaa.data.Mode
+import io.github.muhammadhanzala103.sadaa.record.LiveState
 import io.github.muhammadhanzala103.sadaa.record.Phase
 import io.github.muhammadhanzala103.sadaa.record.RecordNote
 import io.github.muhammadhanzala103.sadaa.record.RecordState
@@ -162,6 +168,7 @@ private fun ModeRow(icon: ImageVector, title: String, text: String, info: InfoTe
 private fun RunningRecording(app: SadaaApp, settings: AppSettings, state: RecordState, onStudio: () -> Unit) {
     val signals = LocalSignals.current
     val recorder = app.recorder
+    val live = recorder.live.collectAsStateWithLifecycle()
     val paused = state.phase == Phase.Paused
     var discard by remember { mutableStateOf(false) }
 
@@ -192,21 +199,14 @@ private fun RunningRecording(app: SadaaApp, settings: AppSettings, state: Record
                         style = MaterialTheme.typography.titleMedium,
                     )
                 }
-                Text(Format.time(state.elapsedMs), style = MaterialTheme.typography.displayLarge)
-                LiveWave(recorder.history, state.elapsedMs, !paused, Modifier.fillMaxWidth().height(120.dp))
+                Clock(live)
+                LiveWave(recorder.history, { live.value.elapsedMs }, !paused, Modifier.fillMaxWidth().height(120.dp))
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    LevelMeter(state.inputDb, stringResource(R.string.level_input))
-                    val (text, color) = when {
-                        paused -> "" to Color.Unspecified
-                        state.clipping -> stringResource(R.string.too_loud) to signals.record
-                        state.music -> stringResource(R.string.music_detected) to signals.good
-                        state.inputDb < -45f -> stringResource(R.string.level_low) to signals.warn
-                        else -> stringResource(R.string.level_good) to signals.good
-                    }
-                    Text(text, style = MaterialTheme.typography.titleSmall, color = color, minLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+                    LevelMeter({ live.value.inputDb }, stringResource(R.string.level_input))
+                    LevelText(live, paused)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    Text(stringResource(R.string.size_now, Format.size(state.bytes)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    SizeText(live)
                     if (state.bookmarks.isNotEmpty()) {
                         Text(stringResource(R.string.marks_count, state.bookmarks.size), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
@@ -234,6 +234,44 @@ private fun RunningRecording(app: SadaaApp, settings: AppSettings, state: Record
     }
 }
 
+// Each of these follows only what it shows: the clock is made anew once a second, the others when their text changes.
+
+@Composable
+private fun Clock(live: State<LiveState>) {
+    val time by remember(live) { derivedStateOf { Format.time(live.value.elapsedMs) } }
+    Text(time, style = MaterialTheme.typography.displayLarge)
+}
+
+@Composable
+private fun SizeText(live: State<LiveState>) {
+    val size by remember(live) { derivedStateOf { Format.size(live.value.bytes) } }
+    Text(stringResource(R.string.size_now, size), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+private enum class Level(@StringRes val text: Int) { TooLoud(R.string.too_loud), Music(R.string.music_detected), Low(R.string.level_low), Good(R.string.level_good) }
+
+@Composable
+private fun LevelText(live: State<LiveState>, paused: Boolean) {
+    val signals = LocalSignals.current
+    val level by remember(live) {
+        derivedStateOf {
+            val now = live.value
+            when {
+                now.clipping -> Level.TooLoud
+                now.music -> Level.Music
+                now.inputDb < -45f -> Level.Low
+                else -> Level.Good
+            }
+        }
+    }
+    val color = when (level) {
+        Level.TooLoud -> signals.record
+        Level.Low -> signals.warn
+        else -> signals.good
+    }
+    Text(if (paused) "" else stringResource(level.text), Modifier.fillMaxWidth(), color = color, textAlign = TextAlign.Center, style = MaterialTheme.typography.titleSmall)
+}
+
 @Composable
 fun RoundButton(icon: ImageVector, label: String, enabled: Boolean = true, large: Boolean = false, onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -243,6 +281,7 @@ fun RoundButton(icon: ImageVector, label: String, enabled: Boolean = true, large
         ) {
             Box(contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(if (large) 34.dp else 26.dp)) }
         }
-        if (!large) Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // The button already says its name to screen readers.
+        if (!large) Text(label, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

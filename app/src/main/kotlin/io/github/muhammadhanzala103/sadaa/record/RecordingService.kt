@@ -92,7 +92,7 @@ class RecordingService : Service() {
                 if (state.phase == Phase.Recording || state.phase == Phase.Starting) {
                     setUsesChronometer(true)
                     setShowWhen(true)
-                    setWhen(System.currentTimeMillis() - state.elapsedMs)
+                    setWhen(System.currentTimeMillis() - recorder.live.value.elapsedMs)
                 } else {
                     setShowWhen(false)
                 }

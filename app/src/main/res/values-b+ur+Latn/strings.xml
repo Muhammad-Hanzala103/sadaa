@@ -99,6 +99,7 @@
     <string name="forward_10">10 second aage</string>
     <string name="bookmarks">Nishan</string>
     <string name="bookmark_add">Yahan nishan lagayein</string>
+    <string name="bookmark_delete">Nishan delete karein</string>
     <string name="bookmark_name">Nishan ka naam</string>
     <string name="bookmarks_hint">Nishan aap ko seedha aham jagah par le jate hain.</string>
     <string name="edit">Edit karein</string>

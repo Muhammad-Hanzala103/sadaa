@@ -25,6 +25,8 @@ object Format {
 
     fun bitrate(bits: Int): String = if (bits % 1000 == 0 || bits >= 100_000) "${(bits / 1000f).roundToInt()} kbit/s" else String.format(Locale.ENGLISH, "%.1f kbit/s", bits / 1000f)
 
+    fun day(ms: Long): String = DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.ENGLISH).format(Date(ms))
+
     fun date(ms: Long): String = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.ENGLISH).format(Date(ms))
 
     fun value(value: Float, unit: String): String {

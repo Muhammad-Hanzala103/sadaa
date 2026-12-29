@@ -12,7 +12,11 @@ use sadaa_engine::{
     player::{self, Player},
     recorder::Recorder,
 };
-use std::{f32::consts::TAU, fs::File, path::PathBuf};
+use std::{
+    f32::consts::TAU,
+    fs::File,
+    path::{Path, PathBuf},
+};
 
 fn file(name: &str) -> PathBuf {
     let folder = std::env::var_os("SADAA_KEEP").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
@@ -84,7 +88,7 @@ fn record(name: &str, config: RecordConfig, sound: &[f32]) -> (u64, PathBuf) {
     (recorder.finish().unwrap().0, path)
 }
 
-fn play(path: &PathBuf) -> Vec<f32> {
+fn play(path: &Path) -> Vec<f32> {
     let mut player = Player::open(path).unwrap();
     let mut out = vec![0.0; player.length() as usize * player.channels() + 10_000];
     let frames = player.read(&mut out).unwrap();
