@@ -192,6 +192,7 @@ cd .. && ./gradlew test      # settings, texts, and the app itself
 | Three hours in *Smallest file* | 14.9 to 15.0 MB |
 | *Auto*, distant voice with a fan | Voice from -40 to -23 dB, pauses from -50 to -68 dB |
 | *Auto*, near voice with a fan | Voice stays at -22 dB, pauses from -46 to -76 dB |
+| Speed of the engine on a Xiaomi 12T, one core | No filter: 100 times faster than real time; *Auto*: 51 times; eleven filters at once: 42 times |
 | Cold start on a Xiaomi 12T | 0.23 to 0.41 s |
 | Size of the app | 8.2 MB for three kinds of processors |
 
